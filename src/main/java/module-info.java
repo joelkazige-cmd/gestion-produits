@@ -6,4 +6,6 @@ module org.example.gestionproduits {
 
     opens org.example.gestionproduits to javafx.fxml;
     exports org.example.gestionproduits;
+    requires java.sql;
+    requires org.xerial.sqlitejdbc;
 }

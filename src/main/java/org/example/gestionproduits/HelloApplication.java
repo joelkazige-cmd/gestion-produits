@@ -22,11 +22,14 @@ public class HelloApplication extends Application {
         TableColumn<String, String> colNom = new TableColumn<>("Nom");
         colNom.setCellValueFactory(d -> new SimpleStringProperty(d.getValue()));
         tableau.getColumns().add(colNom);
+        BaseDeDonnees.creerTable();
+        tableau.getItems().addAll(BaseDeDonnees.lire());
 
         Button ajouter = new Button("Ajouter");
         ajouter.setOnAction(e -> {
             tableau.getItems().add(champNom.getText());
             message.setText("Produit:" + champNom.getText());
+            BaseDeDonnees.ajouter(champNom.getText());
             champNom.clear();
 
         });
@@ -34,6 +37,7 @@ public class HelloApplication extends Application {
         supprimer.setOnAction(e -> {
             String choix = tableau.getSelectionModel().getSelectedItem();
             tableau.getItems().remove(choix);
+            BaseDeDonnees.supprimer(choix);
         });
         VBox racine = new VBox(10, champNom, ajouter, supprimer, message, tableau);
 
