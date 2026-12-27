@@ -15,7 +15,10 @@ public class BaseDeDonnees {
     public static void ajouter(String nom) {
         executer("INSERT INTO article (nom) VALUES (?)", nom);
     }
-
+    public static void modifier(String ancien, String nouveau) {
+        executer("UPDATE article SET nom=? WHERE id = "
+                + "(SELECT id FROM article WHERE nom = ? LIMIT 1)", nouveau, ancien);
+    }
     public static void supprimer(String nom) {
         executer("DELETE FROM article WHERE id = "
                 + "(SELECT id FROM article WHERE nom = ? LIMIT 1)", nom);

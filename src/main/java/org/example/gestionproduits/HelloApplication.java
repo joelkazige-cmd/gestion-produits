@@ -39,7 +39,18 @@ public class HelloApplication extends Application {
             tableau.getItems().remove(choix);
             BaseDeDonnees.supprimer(choix);
         });
-        VBox racine = new VBox(10, champNom, ajouter, supprimer, message, tableau);
+        Button modifier = new Button("Modifier");
+        modifier.setOnAction(e -> {
+            int index = tableau.getSelectionModel().getSelectedIndex();
+            String nouveau = champNom.getText();
+            if (index >= 0 && !nouveau.isBlank()) {
+                String ancien = tableau.getItems().get(index);
+                tableau.getItems().set(index, nouveau);
+                BaseDeDonnees.modifier(ancien, nouveau);
+                champNom.clear();
+            }
+        });
+        VBox racine = new VBox(10, champNom, ajouter, modifier,supprimer, message, tableau);
 
         stage.setScene(new Scene(racine, 400, 500));
         stage.setTitle("Ma fenêtre");
