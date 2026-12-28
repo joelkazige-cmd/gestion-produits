@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BaseDeDonnees {
-    private static final String URL = "jdbc:sqlite:gestion.db";
+    private static final String URL = "jdbc:sqlite:"+System.getProperty("user.home")+"/gestion.db";
 
     public static void creerTable() {
         executer("CREATE TABLE IF NOT EXISTS article "
