@@ -2,6 +2,7 @@ package org.example.gestionproduits;
 
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.concurrent.Task;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.Scene;
@@ -9,7 +10,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-import javax.swing.*;
 
 
 public class HelloApplication extends Application {
@@ -50,10 +50,26 @@ public class HelloApplication extends Application {
                 champNom.clear();
             }
         });
-        VBox racine = new VBox(10, champNom, ajouter, modifier,supprimer, message, tableau);
+        Button charger =new Button("Charger");
+        charger.setOnAction(e -> {
+                    Task<String> tache = new Task<>() {
+                        @Override
+                        protected String call() throws Exception {
+                            Thread.sleep(3000);
+                            return "Terminé";
+                        }
+                    };
+                    tache.setOnSucceeded(ev -> {
+                        charger.setText(tache.getValue());
+                        charger.setDisable(false);
+                    });
+                    charger.setDisable(true);
+                    new Thread(tache).start();
+                });
+            VBox racine = new VBox(10, champNom, ajouter, modifier, supprimer, charger, message, tableau);
 
-        stage.setScene(new Scene(racine, 400, 500));
-        stage.setTitle("Ma fenêtre");
-        stage.show();
-    }
+            stage.setScene(new Scene(racine, 400, 500));
+            stage.setTitle("Ma fenêtre");
+            stage.show();
+        }
 }
