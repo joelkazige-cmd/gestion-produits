@@ -66,10 +66,19 @@ public class HelloApplication extends Application {
                     charger.setDisable(true);
                     new Thread(tache).start();
                 });
-            VBox racine = new VBox(10, champNom, ajouter, modifier, supprimer, charger, message, tableau);
-
-            stage.setScene(new Scene(racine, 400, 500));
-            stage.setTitle("Ma fenêtre");
+        Label titre = new Label("Gestion des produits");
+        titre.getStyleClass().add("titre");
+        ajouter.getStyleClass().add("ajout");
+        supprimer.getStyleClass().add("suppression");
+        colNom.prefWidthProperty().bind(tableau.widthProperty().subtract(20));
+        javafx.scene.layout.HBox boutons = new javafx.scene.layout.HBox(8, ajouter, modifier, supprimer, charger);
+        VBox racine = new VBox(12, titre, champNom, boutons, message, tableau);
+        racine.setStyle("-fx-padding: 20;");
+        VBox.setVgrow(tableau, javafx.scene.layout.Priority.ALWAYS);
+        Scene scene = new Scene(racine, 460, 540);
+        scene.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
+        stage.setScene(scene);
+            stage.setTitle("Gestion des produits");
             stage.show();
         }
 }
