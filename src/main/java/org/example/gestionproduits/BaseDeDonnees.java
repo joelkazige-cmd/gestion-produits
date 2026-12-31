@@ -5,44 +5,59 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BaseDeDonnees {
-    private static final String URL = "jdbc:sqlite:"+System.getProperty("user.home")+"/gestion.db";
+    private static final String URL = "jdbc:sqlite:" + System.getProperty("user.home") + "/gestion.db";
 
     public static void creerTable() {
-        executer("CREATE TABLE IF NOT EXISTS article "
-                + "(id INTEGER PRIMARY KEY, nom TEXT NOT NULL)");
+        executer("CREATE TABLE IF NOT EXISTS article (id INTEGER PRIMARY KEY, nom TEXT NOT NULL)");
+        ajouterColonne("quantite", "INTEGER NOT NULL DEFAULT 0");
+        ajouterColonne("prix", "REAL NOT NULL DEFAULT 0");
     }
 
-    public static void ajouter(String nom) {
-        executer("INSERT INTO article (nom) VALUES (?)", nom);
-    }
-    public static void modifier(String ancien, String nouveau) {
-        executer("UPDATE article SET nom=? WHERE id = "
-                + "(SELECT id FROM article WHERE nom = ? LIMIT 1)", nouveau, ancien);
-    }
-    public static void supprimer(String nom) {
-        executer("DELETE FROM article WHERE id = "
-                + "(SELECT id FROM article WHERE nom = ? LIMIT 1)", nom);
-    }
-
-    public static List<String> lire() {
-        List<String> noms = new ArrayList<>();
+    private static void ajouterColonne(String colonne, String type) {
         try (Connection c = DriverManager.getConnection(URL);
-             Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT nom FROM article")) {
-            while (rs.next()) {
-                noms.add(rs.getString("nom"));
+             ResultSet rs = c.getMetaData().getColumns(null, null, "article", colonne)) {
+            if (!rs.next()) {
+                try (Statement st = c.createStatement()) {
+                    st.executeUpdate("ALTER TABLE article ADD COLUMN " + colonne + " " + type);
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        return noms;
     }
 
-    private static void executer(String sql, String... valeurs) {
+    public static void ajouter(String nom, int quantite, double prix) {
+        executer("INSERT INTO article (nom, quantite, prix) VALUES (?, ?, ?)", nom, quantite, prix);
+    }
+
+    public static void modifier(int id, String nom, int quantite, double prix) {
+        executer("UPDATE article SET nom=?, quantite=?, prix=? WHERE id=?", nom, quantite, prix, id);
+    }
+
+    public static void supprimer(int id) {
+        executer("DELETE FROM article WHERE id=?", id);
+    }
+
+    public static List<Produit> lire() {
+        List<Produit> produits = new ArrayList<>();
+        try (Connection c = DriverManager.getConnection(URL);
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, nom, quantite, prix FROM article")) {
+            while (rs.next()) {
+                produits.add(new Produit(rs.getInt("id"), rs.getString("nom"),
+                        rs.getInt("quantite"), rs.getDouble("prix")));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return produits;
+    }
+
+    private static void executer(String sql, Object... valeurs) {
         try (Connection c = DriverManager.getConnection(URL);
              PreparedStatement ps = c.prepareStatement(sql)) {
             for (int i = 0; i < valeurs.length; i++) {
-                ps.setString(i + 1, valeurs[i]);
+                ps.setObject(i + 1, valeurs[i]);
             }
             ps.executeUpdate();
         } catch (SQLException e) {
