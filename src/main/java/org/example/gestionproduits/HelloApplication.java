@@ -9,6 +9,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.print.PrinterJob;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.ColumnConstraints;
 
 public class HelloApplication extends Application {
     private final TextField champNom = new TextField();
@@ -149,6 +152,74 @@ public class HelloApplication extends Application {
         fenetre.setTitle("Rapport");
         fenetre.setHeaderText("Rapport des produits");
         fenetre.getDialogPane().setContent(zone);
-        fenetre.showAndWait();
+        ButtonType imprimer = new ButtonType("Imprimer / PDF");
+        fenetre.getButtonTypes().setAll(imprimer, ButtonType.CLOSE);
+        if (fenetre.showAndWait().orElse(ButtonType.CLOSE) == imprimer) {
+            imprimerRapport();
+        }
+    }
+
+    private void imprimerRapport() {
+        PrinterJob tache = PrinterJob.createPrinterJob();
+        if (tache == null || !tache.showPrintDialog(null)) return;
+
+        double largeur = tache.getJobSettings().getPageLayout().getPrintableWidth();
+        var produits = tableau.getItems();
+        double total = produits.stream().mapToDouble(p -> p.quantite() * p.prix()).sum();
+        boolean reussi = true;
+
+        for (int debut = 0; reussi && (debut == 0 || debut < produits.size()); debut += 25) {
+            GridPane grille = new GridPane();
+            for (int part : new int[]{40, 15, 20, 25}) {
+                ColumnConstraints col = new ColumnConstraints();
+                col.setPercentWidth(part);
+                grille.getColumnConstraints().add(col);
+            }
+            String entete = "-fx-background-color: #2c3e66; -fx-text-fill: white; -fx-font-weight: bold;";
+            grille.addRow(0, cellule("Produit", entete), cellule("Quantité", entete),
+                    cellule("Prix", entete), cellule("Montant", entete));
+
+            for (int i = debut; i < Math.min(debut + 25, produits.size()); i++) {
+                Produit p = produits.get(i);
+                String fond = "-fx-background-color: " + (i % 2 == 0 ? "#f0f2f7;" : "white;");
+                if (p.quantite() < 5) fond = "-fx-background-color: #fde2e1;";
+                grille.addRow(grille.getRowCount(), cellule(p.nom(), fond),
+                        cellule(String.valueOf(p.quantite()), fond),
+                        cellule(nombre(p.prix()), fond),
+                        cellule(nombre(p.quantite() * p.prix()), fond));
+            }
+
+            Label titre = new Label("Rapport des produits");
+            titre.setStyle("-fx-font-size: 22; -fx-font-weight: bold; -fx-text-fill: #2c3e66;");
+            VBox page = new VBox(12, titre,
+                    new Label("Date : " + java.time.LocalDate.now()
+                            .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
+                    grille);
+            if (debut + 25 >= produits.size()) {
+                Label fin = new Label("Valeur totale du stock : " + nombre(total));
+                fin.setStyle("-fx-font-size: 15; -fx-font-weight: bold;");
+                page.getChildren().add(fin);
+            }
+            page.setMinWidth(largeur);
+            page.setMaxWidth(largeur);
+            new Scene(page);
+            page.applyCss();
+            page.resize(largeur, page.prefHeight(largeur));
+            page.layout();
+            reussi = tache.printPage(page);
+        }
+        if (reussi) tache.endJob();
+        message.setText(reussi ? "Rapport envoyé à l'impression." : "Échec de l'impression.");
+    }
+
+    private Label cellule(String texte, String style) {
+        Label l = new Label(texte);
+        l.setMaxWidth(Double.MAX_VALUE);
+        l.setStyle(style + " -fx-padding: 6;");
+        return l;
+    }
+
+    private String nombre(double valeur) {
+        return String.format(java.util.Locale.FRANCE, "%,.2f", valeur);
     }
 }
