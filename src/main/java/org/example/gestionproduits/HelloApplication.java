@@ -66,16 +66,35 @@ public class HelloApplication extends Application {
                     charger.setDisable(true);
                     new Thread(tache).start();
                 });
+        Button rapport = new Button("Rapport");
+        rapport.setOnAction(e -> {
+            StringBuilder texte = new StringBuilder();
+            texte.append("Nombre de produits : ")
+                    .append(tableau.getItems().size())
+                    .append("\n\n");
+            for (String nom : tableau.getItems()) {
+                texte.append("- ").append(nom).append("\n");
+            }
+
+            TextArea zone = new TextArea(texte.toString());
+            zone.setEditable(false);
+
+            Alert fenetre = new Alert(Alert.AlertType.INFORMATION);
+            fenetre.setTitle("Rapport");
+            fenetre.setHeaderText("Rapport des produits");
+            fenetre.getDialogPane().setContent(zone);
+            fenetre.showAndWait();
+        });
         Label titre = new Label("Gestion des produits");
         titre.getStyleClass().add("titre");
         ajouter.getStyleClass().add("ajout");
         supprimer.getStyleClass().add("suppression");
         colNom.prefWidthProperty().bind(tableau.widthProperty().subtract(20));
-        javafx.scene.layout.HBox boutons = new javafx.scene.layout.HBox(8, ajouter, modifier, supprimer, charger);
+        javafx.scene.layout.HBox boutons = new javafx.scene.layout.HBox(8, ajouter, modifier, supprimer, charger, rapport);
         VBox racine = new VBox(12, titre, champNom, boutons, message, tableau);
         racine.setStyle("-fx-padding: 20;");
         VBox.setVgrow(tableau, javafx.scene.layout.Priority.ALWAYS);
-        Scene scene = new Scene(racine, 460, 540);
+        Scene scene = new Scene(racine, 600, 540);
         scene.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
         stage.setScene(scene);
             stage.setTitle("Gestion des produits");
