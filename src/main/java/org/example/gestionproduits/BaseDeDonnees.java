@@ -11,6 +11,7 @@ public class BaseDeDonnees {
         executer("CREATE TABLE IF NOT EXISTS article (id INTEGER PRIMARY KEY, nom TEXT NOT NULL)");
         ajouterColonne("quantite", "INTEGER NOT NULL DEFAULT 0");
         ajouterColonne("prix", "REAL NOT NULL DEFAULT 0");
+        ajouterColonne("devise", "TEXT NOT NULL DEFAULT 'USD'");
     }
 
     private static void ajouterColonne(String colonne, String type) {
@@ -26,12 +27,14 @@ public class BaseDeDonnees {
         }
     }
 
-    public static void ajouter(String nom, int quantite, double prix) {
-        executer("INSERT INTO article (nom, quantite, prix) VALUES (?, ?, ?)", nom, quantite, prix);
+    public static void ajouter(String nom, int quantite, double prix, String devise) {
+        executer("INSERT INTO article (nom, quantite, prix, devise) VALUES (?, ?, ?, ?)",
+                nom, quantite, prix, devise);
     }
 
-    public static void modifier(int id, String nom, int quantite, double prix) {
-        executer("UPDATE article SET nom=?, quantite=?, prix=? WHERE id=?", nom, quantite, prix, id);
+    public static void modifier(int id, String nom, int quantite, double prix, String devise) {
+        executer("UPDATE article SET nom=?, quantite=?, prix=?, devise=? WHERE id=?",
+                nom, quantite, prix, devise, id);
     }
 
     public static void supprimer(int id) {
@@ -42,10 +45,10 @@ public class BaseDeDonnees {
         List<Produit> produits = new ArrayList<>();
         try (Connection c = DriverManager.getConnection(URL);
              Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, nom, quantite, prix FROM article")) {
+             ResultSet rs = st.executeQuery("SELECT id, nom, quantite, prix, devise FROM article")) {
             while (rs.next()) {
                 produits.add(new Produit(rs.getInt("id"), rs.getString("nom"),
-                        rs.getInt("quantite"), rs.getDouble("prix")));
+                        rs.getInt("quantite"), rs.getDouble("prix"), rs.getString("devise")));
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

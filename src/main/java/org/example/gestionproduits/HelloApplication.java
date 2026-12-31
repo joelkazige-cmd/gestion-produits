@@ -3,20 +3,18 @@ package org.example.gestionproduits;
 import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.concurrent.Task;
+import javafx.print.PrinterJob;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
-import javafx.print.PrinterJob;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.ColumnConstraints;
+import java.util.function.Function;
 
 public class HelloApplication extends Application {
     private final TextField champNom = new TextField();
     private final TextField champQuantite = new TextField();
     private final TextField champPrix = new TextField();
+    private final ComboBox<String> choixDevise = new ComboBox<>();
     private final Label message = new Label();
     private final TableView<Produit> tableau = new TableView<>();
 
@@ -25,19 +23,13 @@ public class HelloApplication extends Application {
         champNom.setPromptText("Nom du produit");
         champQuantite.setPromptText("Quantité");
         champPrix.setPromptText("Prix unitaire");
+        choixDevise.getItems().addAll("USD", "FC");
+        choixDevise.setValue("USD");
 
-        TableColumn<Produit, String> colNom = new TableColumn<>("Nom");
-        colNom.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().nom()));
-        colNom.setPrefWidth(260);
-        TableColumn<Produit, String> colQuantite = new TableColumn<>("Quantité");
-        colQuantite.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().quantite())));
-        colQuantite.setPrefWidth(130);
-        TableColumn<Produit, String> colPrix = new TableColumn<>("Prix");
-        colPrix.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().prix())));
-        colPrix.setPrefWidth(150);
-        tableau.getColumns().add(colNom);
-        tableau.getColumns().add(colQuantite);
-        tableau.getColumns().add(colPrix);
+        colonne("Nom", 220, p -> p.nom());
+        colonne("Quantité", 100, p -> String.valueOf(p.quantite()));
+        colonne("Prix", 140, p -> nombre(p.prix()));
+        colonne("Devise", 80, p -> p.devise());
 
         BaseDeDonnees.creerTable();
         recharger();
@@ -47,6 +39,7 @@ public class HelloApplication extends Application {
                 champNom.setText(p.nom());
                 champQuantite.setText(String.valueOf(p.quantite()));
                 champPrix.setText(String.valueOf(p.prix()));
+                choixDevise.setValue(p.devise());
             }
         });
 
@@ -94,15 +87,23 @@ public class HelloApplication extends Application {
         supprimer.getStyleClass().add("suppression");
 
         HBox boutons = new HBox(8, ajouter, modifier, supprimer, charger, rapport);
-        VBox racine = new VBox(12, titre, champNom, champQuantite, champPrix, boutons, message, tableau);
+        VBox racine = new VBox(12, titre, champNom, champQuantite, champPrix, choixDevise,
+                boutons, message, tableau);
         racine.setStyle("-fx-padding: 20;");
         VBox.setVgrow(tableau, Priority.ALWAYS);
 
-        Scene scene = new Scene(racine, 600, 620);
+        Scene scene = new Scene(racine, 600, 660);
         scene.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
         stage.setScene(scene);
         stage.setTitle("Gestion des produits");
         stage.show();
+    }
+
+    private void colonne(String titre, int largeur, Function<Produit, String> valeur) {
+        TableColumn<Produit, String> col = new TableColumn<>(titre);
+        col.setCellValueFactory(d -> new SimpleStringProperty(valeur.apply(d.getValue())));
+        col.setPrefWidth(largeur);
+        tableau.getColumns().add(col);
     }
 
     private void enregistrer(Produit existant) {
@@ -110,14 +111,15 @@ public class HelloApplication extends Application {
             String nom = champNom.getText().trim();
             int quantite = Integer.parseInt(champQuantite.getText().trim());
             double prix = Double.parseDouble(champPrix.getText().trim().replace(',', '.'));
+            String devise = choixDevise.getValue();
             if (nom.isEmpty() || quantite < 0 || prix < 0) {
                 message.setText("Vérifie le nom, la quantité et le prix.");
                 return;
             }
             if (existant == null) {
-                BaseDeDonnees.ajouter(nom, quantite, prix);
+                BaseDeDonnees.ajouter(nom, quantite, prix, devise);
             } else {
-                BaseDeDonnees.modifier(existant.id(), nom, quantite, prix);
+                BaseDeDonnees.modifier(existant.id(), nom, quantite, prix, devise);
             }
             recharger();
             champNom.clear();
@@ -133,19 +135,29 @@ public class HelloApplication extends Application {
         tableau.getItems().setAll(BaseDeDonnees.lire());
     }
 
-    private void afficherRapport() {
-        double total = 0;
-        StringBuilder liste = new StringBuilder();
+    private double total(String devise) {
+        double somme = 0;
         for (Produit p : tableau.getItems()) {
-            total += p.quantite() * p.prix();
-            liste.append("- ").append(p.nom())
-                    .append(" : ").append(p.quantite())
-                    .append(" x ").append(p.prix());
-            if (p.quantite() < 5) liste.append("  (à racheter)");
-            liste.append("\n");
+            if (p.devise().equals(devise)) somme = somme + p.quantite() * p.prix();
         }
-        TextArea zone = new TextArea("Nombre de produits : " + tableau.getItems().size()
-                + "\nValeur du stock : " + total + "\n\n" + liste);
+        return somme;
+    }
+
+    private String totaux() {
+        return "Valeur en USD : " + nombre(total("USD"))
+                + "\nValeur en FC : " + nombre(total("FC"));
+    }
+
+    private void afficherRapport() {
+        StringBuilder texte = new StringBuilder("Nombre de produits : "
+                + tableau.getItems().size() + "\n" + totaux() + "\n\n");
+        for (Produit p : tableau.getItems()) {
+            texte.append("- ").append(p.nom()).append(" : ").append(p.quantite())
+                    .append(" x ").append(nombre(p.prix())).append(" ").append(p.devise());
+            if (p.quantite() < 5) texte.append("  (à racheter)");
+            texte.append("\n");
+        }
+        TextArea zone = new TextArea(texte.toString());
         zone.setEditable(false);
 
         Alert fenetre = new Alert(Alert.AlertType.INFORMATION);
@@ -165,12 +177,11 @@ public class HelloApplication extends Application {
 
         double largeur = tache.getJobSettings().getPageLayout().getPrintableWidth();
         var produits = tableau.getItems();
-        double total = produits.stream().mapToDouble(p -> p.quantite() * p.prix()).sum();
         boolean reussi = true;
 
         for (int debut = 0; reussi && (debut == 0 || debut < produits.size()); debut += 25) {
             GridPane grille = new GridPane();
-            for (int part : new int[]{40, 15, 20, 25}) {
+            for (int part : new int[]{35, 15, 22, 28}) {
                 ColumnConstraints col = new ColumnConstraints();
                 col.setPercentWidth(part);
                 grille.getColumnConstraints().add(col);
@@ -185,8 +196,8 @@ public class HelloApplication extends Application {
                 if (p.quantite() < 5) fond = "-fx-background-color: #fde2e1;";
                 grille.addRow(grille.getRowCount(), cellule(p.nom(), fond),
                         cellule(String.valueOf(p.quantite()), fond),
-                        cellule(nombre(p.prix()), fond),
-                        cellule(nombre(p.quantite() * p.prix()), fond));
+                        cellule(nombre(p.prix()) + " " + p.devise(), fond),
+                        cellule(nombre(p.quantite() * p.prix()) + " " + p.devise(), fond));
             }
 
             Label titre = new Label("Rapport des produits");
@@ -196,7 +207,7 @@ public class HelloApplication extends Application {
                             .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
                     grille);
             if (debut + 25 >= produits.size()) {
-                Label fin = new Label("Valeur totale du stock : " + nombre(total));
+                Label fin = new Label(totaux());
                 fin.setStyle("-fx-font-size: 15; -fx-font-weight: bold;");
                 page.getChildren().add(fin);
             }
